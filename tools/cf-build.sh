@@ -5,8 +5,10 @@
 # By hand: sh tools/cf-build.sh && npx wrangler deploy
 set -e
 cd "$(dirname "$0")/.."
-rm -rf .cf && mkdir -p .cf/city-swinger/art .cf/city-swinger/nyc/data
+rm -rf .cf && mkdir -p .cf/city-swinger/art .cf/city-swinger/nyc/data/c
 cp index.html .cf/city-swinger/
 cp art/*.webp art/*.jpg .cf/city-swinger/art/
 cp nyc/index.html .cf/city-swinger/nyc/
-cp nyc/data/manhattan.bin nyc/data/manhattan.json nyc/data/streets.json nyc/data/osm.json .cf/city-swinger/nyc/data/
+# the NYC map: all five boroughs (Balloon Jumper's city), the index and the 1 km chunks (a .bin and a .json each)
+cp nyc/data/nyc.json .cf/city-swinger/nyc/data/
+cp nyc/data/c/*.bin nyc/data/c/*.json .cf/city-swinger/nyc/data/c/
