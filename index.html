@@ -11,6 +11,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 <style>
+.maps { display: flex; justify-content: center; gap: 0; margin: 0 0 12px; }
+.maps a { font-family: "Bebas Neue", Impact, sans-serif; font-size: 22px; letter-spacing: 1px; min-width: 112px; padding: 8px 16px 6px; border: 2px solid rgba(242,239,230,.55); color: var(--paper); text-decoration: none; }
+.maps a + a { border-left: 0; }
+.maps a.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 :root { --ink: #070b1c; --paper: #f2efe6; --gold: #ffd27a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--ink); color: var(--paper); overflow: hidden;
@@ -66,6 +70,7 @@ h2 { margin: 0; font-size: 54px; line-height: 1; font-weight: 400; }
 
   <div class="screen" id="menu"><div class="card">
     <h1 class="big">City Swinger</h1>
+    <nav class="maps" aria-label="Map"><a class="on" aria-current="page">Infinite</a><a href="nyc/index.html">NYC</a></nav>
     <p class="tag">Swing across the towers above the clouds. Don't fall in.</p>
     <button class="btn" id="play">Play</button>
     <p class="how" id="howTouch">Hold to swing, let go to fly, tap to jump. The rope goes to the side you tilt the phone.</p>
@@ -94,7 +99,7 @@ h2 { margin: 0; font-size: 54px; line-height: 1; font-weight: 400; }
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = 'v2026-11-19l';
+const VERSION = 'v2026-11-29a';
 const $ = id => document.getElementById(id);
 const V3 = THREE.Vector3;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
