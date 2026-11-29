@@ -35,14 +35,27 @@ for dirpath, _, files in os.walk(out):
         with open(names, 'w', encoding='utf-8') as fh:
             json.dump(doc, fh, ensure_ascii=False, separators=(',', ':'))
         os.remove(p)
+# group the packed chunks, 4 x 4 to a file, so the preview host takes few files
+import glob, math
+cdir = os.path.join(out, 'nyc', 'data', 'c'); gdir = os.path.join(out, 'nyc', 'data', 'g'); os.makedirs(gdir, exist_ok=True)
+groups = {}
+for f in glob.glob(os.path.join(cdir, '*.json')):
+    i, j = map(int, os.path.basename(f)[:-5].split('_'))
+    groups.setdefault(f'{math.floor(i / 4)}_{math.floor(j / 4)}', {})[f'{i}_{j}'] = json.load(open(f, encoding='utf-8'))
+    os.remove(f)
+for k, d in groups.items():
+    with open(os.path.join(gdir, k + '.json'), 'w', encoding='utf-8') as fh: json.dump(d, fh, ensure_ascii=False, separators=(',', ':'))
+os.rmdir(cdir)
+print(f'{len(groups)} group files')
 # the loader: one fetch of the packed file instead of the .bin and the .json
 page = os.path.join(out, 'nyc', 'index.html')
 s = open(page, encoding='utf-8').read()
 old = """  Promise.all([fetch(base + '.bin').then(r => { if (!r.ok) throw new Error(base + '.bin ' + r.status); return r.arrayBuffer(); }),
     fetch(base + '.json').then(r => r.ok ? r.json() : null).catch(() => null)])
 """
-new = """  fetch(base + '.json').then(r => { if (!r.ok) throw new Error(base + '.json ' + r.status); return r.json(); })   // preview build: the .bin as base64 and the names, in one file
-    .then(pk => { const s = atob(pk.b), u = new Uint8Array(s.length); for (let q = 0; q < s.length; q++) u[q] = s.charCodeAt(q); return [u.buffer, pk.n || null]; })
+new = """  (CITY.pg ||= new Map(), CITY.pg.get(`${Math.floor(i / 4)}_${Math.floor(j / 4)}`) || CITY.pg.set(`${Math.floor(i / 4)}_${Math.floor(j / 4)}`,   // preview build: the .bin as base64 and the names, 4 x 4 chunks to a file
+    fetch(`${DATA}g/${Math.floor(i / 4)}_${Math.floor(j / 4)}.json`).then(r => { if (!r.ok) throw new Error('group ' + r.status); return r.json(); })).get(`${Math.floor(i / 4)}_${Math.floor(j / 4)}`))
+    .then(g => { const pk = g[`${i}_${j}`]; if (!pk) throw new Error(base + ' not in its group'); const s = atob(pk.b), u = new Uint8Array(s.length); for (let q = 0; q < s.length; q++) u[q] = s.charCodeAt(q); return [u.buffer, pk.n || null]; })
 """
 if s.count(old) != 1:
     sys.exit('the chunk loader in nyc/index.html was not found exactly once: not patched')
@@ -54,5 +67,5 @@ print(f'packed {packed} chunks, {other} other .bin files; nyc/index.html patched
 PY
 left=$(find "$OUT" -name '*.bin' | wc -l | tr -d ' ')
 [ "$left" = 0 ] || { echo "still $left .bin files in $OUT"; exit 1; }
-grep -q "preview build: the .bin as base64" "$OUT/nyc/index.html" || { echo "the patch is not in $OUT/nyc/index.html"; exit 1; }
+grep -q "preview build: the .bin as base64 and the names, 4 x 4" "$OUT/nyc/index.html" || { echo "the patch is not in $OUT/nyc/index.html"; exit 1; }
 echo "$OUT: $(find "$OUT" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT" | cut -f1)"
