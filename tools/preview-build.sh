@@ -65,7 +65,20 @@ if ".bin'" in s or '.bin"' in s or '.bin`' in s:
 open(page, 'w', encoding='utf-8').write(s)
 print(f'packed {packed} chunks, {other} other .bin files; nyc/index.html patched')
 PY
+# the preview host: each page's game script as its own file next to it, as in the advent preview that works there
+python3 - "$OUT" <<'PY'
+import os, re, sys
+out = sys.argv[1]
+for page in ('index.html', 'nyc/index.html'):
+    p = os.path.join(out, page); s = open(p, encoding='utf-8').read()
+    m = re.search(r'<script type="module">([\s\S]*?)</script>', s)
+    if not m: sys.exit(page + ': no inline module script')
+    open(os.path.join(os.path.dirname(p), 'game.js'), 'w', encoding='utf-8').write(m.group(1))
+    s = s[:m.start()] + '<script type="module" src="game.js"></script>' + s[m.end():]
+    open(p, 'w', encoding='utf-8').write(s)
+print('game scripts moved to game.js')
+PY
 left=$(find "$OUT" -name '*.bin' | wc -l | tr -d ' ')
 [ "$left" = 0 ] || { echo "still $left .bin files in $OUT"; exit 1; }
-grep -q "preview build: the .bin as base64 and the names, 4 x 4" "$OUT/nyc/index.html" || { echo "the patch is not in $OUT/nyc/index.html"; exit 1; }
+grep -q "preview build: the .bin as base64 and the names, 4 x 4" "$OUT/nyc/game.js" || { echo "the patch is not in $OUT/nyc/index.html"; exit 1; }
 echo "$OUT: $(find "$OUT" -type f | wc -l | tr -d ' ') files, $(du -sh "$OUT" | cut -f1)"
